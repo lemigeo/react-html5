@@ -1,6 +1,17 @@
 # react-html5
 
-React와 HTML5 Canvas로 만드는 웹 게임 클라이언트입니다. 로그인과 계정은 [kotlin-iam](https://github.com/lemigeo/kotlin-iam)(자체 IAM)을 사용하고, 게임은 IAM에 등록된 서비스(`GAME`) 하나로 존재합니다. `GAME` 서비스 권한이 있는 계정만 게임 메인 페이지(아케이드)에 들어갈 수 있고, 아케이드에는 여러 게임이 붙어 있습니다(현재 [go-socket](https://github.com/lemigeo/go-socket)의 `sanctum`과 `sandbox`). 같은 화면에서 조직 관리자(OWNER·ADMIN)는 구성원 초대, 역할 생성·부여, 플랜 구매, 좌석 할당을 하고, IAM 운영자는 조직·서비스·플랜을 관리합니다. 게임 통신은 go-socket 게이트웨이의 WebSocket에 연결하며, 연결 주소를 설정하지 않으면 서버 없이 메모리 구현(mock)으로 동작합니다.
+직접 구현한 여러 프로젝트의 기능을 하나의 클라이언트에서 동작시키는 것이 이 프로젝트의 목적입니다. React와 HTML5 Canvas로 만든 웹 클라이언트이며, 현재 연동하는 프로젝트는 다음과 같습니다. 각 프로젝트의 기능과 동작에 대한 자세한 설명은 해당 저장소를 확인하세요.
+
+| 프로젝트 | 역할 | 이 클라이언트에서 쓰는 기능 |
+|---|---|---|
+| [kotlin-iam](https://github.com/lemigeo/kotlin-iam) | 자체 IAM(인증·인가) | 가입·로그인, 서비스 권한 확인, 조직 관리자·운영자 화면 |
+| [go-socket](https://github.com/lemigeo/go-socket) | 게임 소켓 서버 | 로비·방, 게임(`sanctum`, `sandbox`) 통신(WebSocket 게이트웨이) |
+
+## 구성 개요
+
+- 로그인과 계정은 kotlin-iam을 사용하고, 게임은 IAM에 등록된 서비스(`GAME`) 하나로 존재합니다. `GAME` 서비스 권한이 있는 계정만 게임 메인 페이지(아케이드)에 들어갈 수 있고, 아케이드에는 여러 게임이 붙어 있습니다.
+- 같은 화면에서 조직 관리자(OWNER·ADMIN)는 구성원 초대, 역할 생성·부여, 플랜 구매, 좌석 할당을 하고, IAM 운영자는 조직·서비스·플랜을 관리합니다.
+- 게임 통신은 go-socket 게이트웨이의 WebSocket에 연결하며, 연결 주소를 설정하지 않으면 서버 없이 메모리 구현(mock)으로 동작합니다.
 
 ## 기술 스택
 
