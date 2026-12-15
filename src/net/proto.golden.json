@@ -1,0 +1,326 @@
+[
+ {
+  "schema": "LoginReq",
+  "json": {
+   "token": "eyJ.abc.def",
+   "clientPub": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+   "orgId": "org-1"
+  },
+  "hex": "0a0b65794a2e6162632e6465661220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f1a056f72672d31"
+ },
+ {
+  "schema": "LoginReq",
+  "json": {
+   "token": "t",
+   "clientPub": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+  },
+  "hex": "0a01741220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+ },
+ {
+  "schema": "LoginRes",
+  "json": {
+   "serverPub": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+  },
+  "hex": "0a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+ },
+ {
+  "schema": "HeartbeatReq",
+  "json": {
+   "clientTimeMs": 1700000000123
+  },
+  "hex": "08fbd095ffbc31"
+ },
+ {
+  "schema": "HeartbeatRes",
+  "json": {
+   "clientTimeMs": 1700000000123,
+   "serverTimeMs": 1700000000456
+  },
+  "hex": "08fbd095ffbc3110c8d395ffbc31"
+ },
+ {
+  "schema": "ErrorRes",
+  "json": {
+   "code": 21,
+   "message": "사용 시간 소진",
+   "requestId": 1012,
+   "retryAfterSeconds": 3600
+  },
+  "hex": "08151214ec82acec9aa920ec8b9ceab08420ec868ceca78418f40720901c"
+ },
+ {
+  "schema": "TokenUpdateReq",
+  "json": {
+   "token": "new-token"
+  },
+  "hex": "0a096e65772d746f6b656e"
+ },
+ {
+  "schema": "WelcomeRes",
+  "json": {
+   "playerId": "1042"
+  },
+  "hex": "0a0431303432"
+ },
+ {
+  "schema": "RoomInfo",
+  "json": {
+   "id": "7",
+   "name": "한글 방",
+   "players": 2,
+   "maxPlayers": 6
+  },
+  "hex": "0a0137120aed959ceab88020ebb0a918022006"
+ },
+ {
+  "schema": "ListRoomsRes",
+  "json": {
+   "rooms": [
+    {
+     "id": "7",
+     "name": "a",
+     "players": 1,
+     "maxPlayers": 4
+    },
+    {
+     "id": "8",
+     "name": "b",
+     "players": 3,
+     "maxPlayers": 6
+    }
+   ]
+  },
+  "hex": "0a0a0a0137120161180120040a0a0a013812016218032006"
+ },
+ {
+  "schema": "CreateRoomReq",
+  "json": {
+   "name": "테스트",
+   "maxPlayers": 4
+  },
+  "hex": "0a09ed858cec8aa4ed8ab81004"
+ },
+ {
+  "schema": "JoinRoomReq",
+  "json": {
+   "roomId": "7"
+  },
+  "hex": "0a0137"
+ },
+ {
+  "schema": "JoinedRes",
+  "json": {
+   "room": {
+    "id": "7",
+    "name": "방",
+    "players": 1,
+    "maxPlayers": 4
+   },
+   "you": "1042"
+  },
+  "hex": "0a0c0a01371203ebb0a918012004120431303432"
+ },
+ {
+  "schema": "Cell",
+  "json": {
+   "x": 4,
+   "y": 2
+  },
+  "hex": "08041002"
+ },
+ {
+  "schema": "Cell",
+  "json": {},
+  "hex": ""
+ },
+ {
+  "schema": "SanctumRoomNoti",
+  "json": {
+   "phase": 1,
+   "remainingMs": 30000,
+   "owner": "1042",
+   "minPlayers": 2,
+   "maxPlayers": 6,
+   "characters": [
+    {
+     "playerId": "1042",
+     "nickname": "player1042",
+     "health": 100,
+     "maxHealth": 100,
+     "alive": true,
+     "luck": 123
+    },
+    {
+     "playerId": "9001",
+     "nickname": "player9001",
+     "health": 0,
+     "maxHealth": 100,
+     "alive": false
+    }
+   ]
+  },
+  "hex": "080110b0ea011a043130343220022806321a0a0431303432120a706c6179657231303432186420642801307b32140a0439303031120a706c61796572393030312064"
+ },
+ {
+  "schema": "SanctumMapNoti",
+  "json": {
+   "size": 6,
+   "mountains": [
+    {
+     "x": 1,
+     "y": 2
+    },
+    {
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "fences": [
+    {
+     "x": 2,
+     "y": 3,
+     "south": true
+    },
+    {
+     "x": 0,
+     "y": 1
+    }
+   ],
+   "sanctums": [
+    {
+     "x": 3,
+     "y": 3
+    },
+    {
+     "x": 5,
+     "y": 0
+    },
+    {
+     "x": 2,
+     "y": 4
+    }
+   ],
+   "mapId": 12345678901,
+   "remainingMs": 20000
+  },
+  "hex": "080612040801100212001a060802100318011a0210012204080310032202080522040802100428b5b8f0fe2d30a09c01"
+ },
+ {
+  "schema": "SanctumActReq",
+  "json": {
+   "move": {
+    "x": 0,
+    "y": 0
+   },
+   "skill": 3,
+   "target": {
+    "x": 4,
+    "y": 2
+   }
+  },
+  "hex": "0a0010031a0408041002"
+ },
+ {
+  "schema": "SanctumActReq",
+  "json": {
+   "move": {
+    "x": 1,
+    "y": 0
+   },
+   "skill": 1
+  },
+  "hex": "0a0208011001"
+ },
+ {
+  "schema": "SanctumTurnNoti",
+  "json": {
+   "turn": 7,
+   "playerId": "1042",
+   "remainingMs": 10000,
+   "skills": [
+    {
+     "skill": 1,
+     "cooldown": 0
+    },
+    {
+     "skill": 2,
+     "cooldown": 3
+    },
+    {
+     "skill": 3,
+     "cooldown": 5
+    }
+   ]
+  },
+  "hex": "080712043130343218904e22020801220408021003220408031005"
+ },
+ {
+  "schema": "SanctumActNoti",
+  "json": {
+   "turn": 7,
+   "playerId": "1042",
+   "skill": 2,
+   "hits": [
+    {
+     "playerId": "9001",
+     "damage": 23,
+     "critical": true,
+     "multiplier": 1.5,
+     "health": 77,
+     "dead": false
+    },
+    {
+     "playerId": "9002",
+     "damage": 15,
+     "multiplier": 1,
+     "health": 0,
+     "dead": true
+    }
+   ],
+   "litSanctums": [
+    {
+     "x": 3,
+     "y": 3
+    }
+   ],
+   "position": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "hex": "080712043130343218022a110a043930303110171801250000c03f284d2a0f0a0439303032100f250000803f30013204080310033a00"
+ },
+ {
+  "schema": "SanctumActNoti",
+  "json": {
+   "turn": 8,
+   "playerId": "9001",
+   "skipped": true,
+   "litSanctums": []
+  },
+  "hex": "08081204393030312001"
+ },
+ {
+  "schema": "SanctumEndNoti",
+  "json": {
+   "reason": 2,
+   "results": [
+    {
+     "playerId": "1042",
+     "nickname": "player1042",
+     "health": 88,
+     "alive": true,
+     "winner": true,
+     "reward": 100,
+     "money": 10000000000
+    },
+    {
+     "playerId": "9001",
+     "nickname": "player9001",
+     "health": 0
+    }
+   ]
+  },
+  "hex": "080212200a0431303432120a706c617965723130343218582001280130643880c8afa02512120a0439303031120a706c6179657239303031"
+ }
+]
