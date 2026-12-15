@@ -65,6 +65,17 @@ describe('iamClient', () => {
     expect(store.has('iam.tokens')).toBe(false);
   });
 
+  it('갱신 요청이 서버 오류(5xx)로 실패하면 토큰을 지우지 않는다', async () => {
+    for (const status of [500, 502, 503]) {
+      const { client, store } = setup((path) =>
+        path === '/auth/refresh' ? { status, body: { error: 'unavailable' } } : { status: 401, body: { error: 'unauthorized' } },
+      );
+      store.set('iam.tokens', JSON.stringify({ accessToken: 'a1', refreshToken: 'r1' }));
+      await expect(client.loadSession()).rejects.toMatchObject({ status });
+      expect(JSON.parse(store.get('iam.tokens')!).refreshToken).toBe('r1');
+    }
+  });
+
   it('토큰이 없으면 서버를 부르지 않는다', async () => {
     const { client, calls } = setup(() => ({ status: 200 }));
     expect(await client.loadSession()).toBeNull();

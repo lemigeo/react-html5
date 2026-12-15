@@ -72,8 +72,9 @@ export function createIamClient({ baseUrl, storage, fetch: fetchImpl = (...args)
         writeTokens({ accessToken: next.accessToken, refreshToken: next.refreshToken });
         return next;
       } catch (error) {
-        // 네트워크 오류는 토큰이 아직 유효할 수 있으므로 서버가 거절한 경우에만 지운다.
-        if (error instanceof IamError) writeTokens(null);
+        // 서버가 토큰을 거절했을 때(400·401)만 지운다. 네트워크 오류와 5xx(재시작·프록시 502/503 등)는
+        // 일시적일 수 있고 refresh token이 아직 유효하므로 남겨 둔다.
+        if (error instanceof IamError && (error.status === 400 || error.status === 401)) writeTokens(null);
         throw error;
       }
     })().finally(() => {
