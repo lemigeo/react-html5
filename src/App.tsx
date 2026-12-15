@@ -1,16 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { GAME_SERVICE, IAM_BASE_URL } from './config';
-import { GameCanvas } from './game/GameCanvas';
+import { useEffect, useState } from 'react';
+import { IAM_BASE_URL } from './config';
 import { createIamClient, type Session } from './iam/iamClient';
 import { messageOf } from './iam/messages';
 import { createOrgApi } from './iam/orgApi';
-import type { Room } from './net/client';
-import { createMockClient } from './net/mockClient';
-import { Console } from './screens/Console';
 import { Invite } from './screens/Invite';
-import { Lobby } from './screens/Lobby';
 import { Login } from './screens/Login';
 import { VerifyEmail } from './screens/VerifyEmail';
+import { serviceMenu } from './services';
 
 // 탭을 닫으면 로그인이 풀리도록 sessionStorage에 둔다.
 const iam = createIamClient({ baseUrl: IAM_BASE_URL, storage: sessionStorage });
@@ -83,54 +79,24 @@ function Service() {
   );
 }
 
-/** 로그인 후 화면: 게임(GAME 서비스 권한이 있을 때)과 관리(조직 관리자·운영자) */
+/** 로그인 후 화면: 서비스 메뉴(services.tsx). 필요한 IAM 서비스 권한이 없는 항목은 안내만 보여 준다. */
 function Home({ session }: { session: Session }) {
-  const canPlay = session.services.includes(GAME_SERVICE);
-  const [tab, setTab] = useState<'game' | 'console'>(canPlay ? 'game' : 'console');
+  const allowed = (item: (typeof serviceMenu)[number]) => !item.requires || session.services.includes(item.requires);
+  const first = serviceMenu.find(allowed) ?? serviceMenu[0];
+  const [tab, setTab] = useState(first.id);
+  const item = serviceMenu.find((i) => i.id === tab) ?? first;
   return (
     <>
       <nav>
-        <button aria-pressed={tab === 'game'} onClick={() => setTab('game')} style={{ marginRight: 4 }}>게임</button>
-        <button aria-pressed={tab === 'console'} onClick={() => setTab('console')}>관리</button>
-      </nav>
-      {tab === 'game' &&
-        (canPlay ? (
-          <Game session={session} />
-        ) : (
-          <p role="alert">이 계정에는 게임({GAME_SERVICE}) 사용 권한이 없습니다. 조직 관리자에게 역할 부여를 요청하세요.</p>
+        {serviceMenu.map((i) => (
+          <button key={i.id} aria-pressed={i.id === item.id} onClick={() => setTab(i.id)} style={{ marginRight: 4 }}>{i.label}</button>
         ))}
-      {tab === 'console' && <Console api={orgApi} operator={session.services.includes('IAM')} />}
+      </nav>
+      {allowed(item) ? (
+        item.render({ session, orgApi, iam })
+      ) : (
+        <p role="alert">이 계정에는 {item.label}({item.requires}) 사용 권한이 없습니다. 조직 관리자에게 역할 부여를 요청하세요.</p>
+      )}
     </>
-  );
-}
-
-function Game({ session }: { session: Session }) {
-  const client = useMemo(() => createMockClient({ uid: session.user.id, name: session.user.email }), [session.user.id, session.user.email]);
-  const [room, setRoom] = useState<Room | null>(null);
-  const [error, setError] = useState('');
-
-  const run = <T,>(task: Promise<T>, done: (value: T) => void) => {
-    setError('');
-    task.then(done).catch((e: Error) => setError(e.message));
-  };
-
-  if (!room) {
-    return (
-      <>
-        {error && <p role="alert">{error}</p>}
-        <Lobby client={client} onEnter={(task) => run(task, setRoom)} />
-      </>
-    );
-  }
-  return (
-    <section>
-      {error && <p role="alert">{error}</p>}
-      <h2>{room.name}</h2>
-      <p>방향키로 이동합니다.</p>
-      <GameCanvas />
-      <p>
-        <button onClick={() => run(client.leaveRoom(), () => setRoom(null))}>나가기</button>
-      </p>
-    </section>
   );
 }

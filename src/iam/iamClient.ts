@@ -106,7 +106,24 @@ export function createIamClient({ baseUrl, storage, fetch: fetchImpl = (...args)
     }
   };
 
+  /** access token(JWT)의 만료까지 남은 초. 읽을 수 없으면 0 */
+  const secondsLeft = (jwt: string): number => {
+    try {
+      const body = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const { exp } = JSON.parse(atob(body.padEnd(body.length + ((4 - (body.length % 4)) % 4), '=')));
+      return typeof exp === 'number' ? exp - Date.now() / 1000 : 0;
+    } catch {
+      return 0;
+    }
+  };
+
   return {
+    /** 지금 쓸 수 있는 access token. 만료가 1분 안이면 먼저 갱신한다(게임 서버에 넘기는 토큰용). */
+    async accessToken(): Promise<string> {
+      const tokens = readTokens();
+      if (!tokens) throw new IamError(401, 'unauthorized');
+      return secondsLeft(tokens.accessToken) > 60 ? tokens.accessToken : (await refresh()).accessToken;
+    },
     /** 로그인한 사용자의 access token 으로 호출한다. 만료되면 갱신해서 한 번 다시 시도한다. */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     request: (path: string, method = 'GET', body?: unknown): Promise<any> => authed(path, method, body),
