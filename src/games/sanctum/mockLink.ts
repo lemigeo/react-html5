@@ -10,11 +10,19 @@ export interface MockTiming {
   game: number;
   /** 봇이 방에 들어오기까지 */
   botJoin: number;
+  /** 대기방이 정원을 기다리는 시간. 지나면 봇으로 채워 게임을 시작한다 */
+  lobbyWait: number;
   /** 봇이 자기 턴에 행동하기까지 */
   botDelay: number;
 }
 
-export const DEFAULT_TIMING: MockTiming = { wait: 30_000, place: 20_000, turn: 10_000, game: 180_000, botJoin: 1_000, botDelay: 800 };
+/** 목 연결에서 캐릭터마다 다른 모양을 주는 값(난수를 쓰지 않아 흐름이 바뀌지 않는다) */
+function lookOf(id: string): { shape: number; face: number; color: number } {
+  const n = [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  return { shape: n % 3, face: (n * 3) % 8, color: (n * 7) % 10 };
+}
+
+export const DEFAULT_TIMING: MockTiming = { wait: 30_000, place: 20_000, turn: 10_000, game: 180_000, botJoin: 1_000, botDelay: 800, lobbyWait: 60_000 };
 
 const REWARD = 100;
 const MAX_HEALTH = 100;
@@ -28,6 +36,7 @@ interface Char {
   health: number;
   alive: boolean;
   luck: number;
+  look: { shape: number; face: number; color: number };
   pos?: Cell;
   cooldown: Record<Skill, number>;
   bot: boolean;
@@ -74,6 +83,7 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
     health: MAX_HEALTH,
     alive: true,
     luck: 50 + int(251),
+    look: lookOf(id),
     cooldown: { strike: 0, diagonal: 0, smite: 0 },
     bot,
   });
@@ -89,6 +99,7 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
       maxHealth: MAX_HEALTH,
       alive: c.alive,
       luck: c.id === me ? c.luck : undefined,
+      ...c.look,
     }));
     return { phase: r.phase, remainingMs: Math.max(0, remaining), owner: r.owner, minPlayers: MIN_PLAYERS, maxPlayers: r.max, characters };
   };
@@ -155,11 +166,11 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
     for (const skill of SKILL_ORDER) if (c.cooldown[skill] > 0) c.cooldown[skill]--;
     const now = Date.now();
     r.turnNo++;
-    r.turnDeadline = now + t.turn;
+    r.turnDeadline = t.turn > 0 ? now + t.turn : 0; // 0: 시간 제한 없음
     r.botAt = now + t.botDelay;
     emit({
       type: 'turn',
-      noti: { turn: r.turnNo, playerId: c.id, remainingMs: t.turn, skills: SKILL_ORDER.map((skill) => ({ skill, cooldown: c.cooldown[skill] })) },
+      noti: { turn: r.turnNo, playerId: c.id, remainingMs: t.turn > 0 ? t.turn : 0, skills: SKILL_ORDER.map((skill) => ({ skill, cooldown: c.cooldown[skill] })) },
     });
   };
 
@@ -251,7 +262,7 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
       if (now >= r.deadline) beginPlay();
     } else if (r.phase === 'playing') {
       if (now >= r.gameEnd) return finish('time_up');
-      if (now >= r.turnDeadline) return skip();
+      if (t.turn > 0 && now >= r.turnDeadline) return skip();
       if (r.chars[r.turnIdx].bot && now >= r.botAt) botAct();
     }
   }
@@ -259,12 +270,16 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
   /** 로비의 대기방(게임 서버로 가기 전). 서버의 JOINED_RES / ROOM_UPDATE_NOTI / START_GAME_REQ 단계에 해당한다. */
   let lobby: { name: string; max: number; owner: boolean; players: number } | null = null;
   let lobbyTimer: ReturnType<typeof setTimeout> | null = null;
+  let lobbyEndTimer: ReturnType<typeof setTimeout> | null = null;
+  let lobbyEnds = 0;
 
-  const emitLobby = () => emit({ type: 'lobbyRoom', room: { id: 'lobby', name: lobby!.name, players: lobby!.players, maxPlayers: lobby!.max }, owner: lobby!.owner });
+  const emitLobby = () => emit({ type: 'lobbyRoom', room: { id: 'lobby', name: lobby!.name, players: lobby!.players, maxPlayers: lobby!.max, remainingMs: lobbyEnds ? Math.max(1, lobbyEnds - Date.now()) : 0 }, owner: lobby!.owner });
 
   const leaveLobby = () => {
     if (lobbyTimer) clearTimeout(lobbyTimer);
+    if (lobbyEndTimer) clearTimeout(lobbyEndTimer);
     lobbyTimer = null;
+    lobbyEndTimer = null;
     lobby = null;
   };
 
@@ -299,11 +314,18 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
       if (!name.trim()) fail('방 이름을 입력하세요.');
       if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) fail(`인원은 ${MIN_PLAYERS}~${MAX_PLAYERS}명이어야 합니다.`);
       lobby = { name: name.trim(), max: maxPlayers, owner: true, players: 1 };
+      lobbyEnds = Date.now() + t.lobbyWait;
       emitLobby();
+      // 대기 시간이 끝나면 빈 자리를 봇으로 채우고 게임을 시작한다
+      lobbyEndTimer = setTimeout(() => {
+        if (!lobby) return;
+        lobby.players = lobby.max;
+        moveToGame();
+      }, t.lobbyWait);
       // 다른 사람이 들어온다(봇 2명)
       lobbyTimer = setTimeout(() => {
         if (!lobby) return;
-        lobby.players = Math.min(lobby.max, 3);
+        lobby.players = lobby.max; // 정원이 차야 시작할 수 있으므로 봇이 정원까지 채운다
         emitLobby();
       }, t.botJoin);
     },
@@ -311,6 +333,7 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
       if (room || lobby) fail('이미 방에 들어가 있습니다.');
       if (id !== PRACTICE_ID) fail('방을 찾을 수 없습니다.');
       lobby = { name: '연습방', max: MAX_PLAYERS, owner: false, players: 3 };
+      lobbyEnds = 0;
       emitLobby();
       // 방장(봇)이 곧 게임을 시작한다
       lobbyTimer = setTimeout(() => {
@@ -332,6 +355,11 @@ export function createMockLink(opts: { me: string; timing?: Partial<MockTiming>;
       const r = requireRoom('waiting');
       if (r.owner !== me) fail('방장만 게임을 시작할 수 있습니다.');
       startGame();
+    },
+    async setLook(look) {
+      const r = requireRoom('waiting');
+      r.chars.find((c) => c.id === me)!.look = { ...look };
+      emitRoom();
     },
     async place(cell) {
       const r = requireRoom('placing');

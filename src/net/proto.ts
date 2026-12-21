@@ -30,6 +30,7 @@ export const MsgId = {
   SANCTUM_PLACE_REQ: 1201,
   SANCTUM_ACT_REQ: 1202,
   SANCTUM_LEAVE_REQ: 1203,
+  SANCTUM_LOOK_REQ: 1204,
   SANCTUM_ROOM_NOTI: 1210,
   SANCTUM_MAP_NOTI: 1211,
   SANCTUM_PLACED_RES: 1212,
@@ -79,7 +80,7 @@ export const ErrorRes = schema(f(1, 'code', 'enum'), f(2, 'message', 'string'), 
 export const TokenUpdateReq = schema(f(1, 'token', 'string'));
 
 export const WelcomeRes = schema(f(1, 'playerId', 'string'));
-export const RoomInfo = schema(f(1, 'id', 'string'), f(2, 'name', 'string'), f(3, 'players', 'int32'), f(4, 'maxPlayers', 'int32'));
+export const RoomInfo = schema(f(1, 'id', 'string'), f(2, 'name', 'string'), f(3, 'players', 'int32'), f(4, 'maxPlayers', 'int32'), f(5, 'remainingMs', 'int64'));
 export const ListRoomsRes = schema(f(1, 'rooms', RoomInfo, true));
 export const JoinedRes = schema(f(1, 'room', RoomInfo), f(2, 'you', 'string'));
 export const CreateRoomReq = schema(f(1, 'name', 'string'), f(2, 'maxPlayers', 'int32'));
@@ -92,6 +93,9 @@ export const SanctumCharacter = schema(
   f(4, 'maxHealth', 'int32'),
   f(5, 'alive', 'bool'),
   f(6, 'luck', 'int32'),
+  f(7, 'shape', 'int32'),
+  f(8, 'face', 'int32'),
+  f(9, 'color', 'int32'),
 );
 export const SanctumRoomNoti = schema(
   f(1, 'phase', 'enum'),

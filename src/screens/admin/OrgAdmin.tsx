@@ -14,8 +14,8 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['id'];
 
-/** 선택한 조직의 구성원·초대·역할·플랜 관리 (조직 OWNER/ADMIN 또는 운영자) */
-export function OrgAdmin({ api, orgId }: { api: OrgApi; orgId: string }) {
+/** 선택한 조직의 구성원·초대·역할·플랜(구매 요청 포함) 관리 (조직 OWNER/ADMIN 또는 운영자) */
+export function OrgAdmin({ api, orgId, system }: { api: OrgApi; orgId: string; system?: boolean }) {
   const [tab, setTab] = useState<Tab>('members');
   return (
     <div>
@@ -29,7 +29,7 @@ export function OrgAdmin({ api, orgId }: { api: OrgApi; orgId: string }) {
         {tab === 'members' && <Members api={api} orgId={orgId} />}
         {tab === 'invitations' && <Invitations api={api} orgId={orgId} />}
         {tab === 'roles' && <Roles api={api} orgId={orgId} />}
-        {tab === 'plans' && <Plans api={api} orgId={orgId} />}
+        {tab === 'plans' && <Plans api={api} orgId={orgId} system={system} />}
       </div>
     </div>
   );

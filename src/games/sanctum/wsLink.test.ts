@@ -63,7 +63,7 @@ describe('connectWsLink', () => {
     await tick();
     expect(server.received.at(-1)?.id).toBe(MsgId.LIST_ROOMS_REQ);
     await server.pushMessage(MsgId.LIST_ROOMS_RES, ListRoomsRes, { rooms: [{ id: '7', name: '방', players: 1, maxPlayers: 4 }] });
-    expect(await promise).toEqual([{ id: '7', name: '방', players: 1, maxPlayers: 4 }]);
+    expect(await promise).toEqual([{ id: '7', name: '방', players: 1, maxPlayers: 4, remainingMs: 0 }]);
   });
 
   it('방 만들기 → 로비 대기방 → 인원 갱신 → 게임 시작 → 게임 서버 입장', async () => {

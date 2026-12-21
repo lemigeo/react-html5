@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Board, sameCell, type MapData } from './board';
 import type { Cell } from './protocol';
+import { hasWebGL, type Look } from './dango';
+import { Board3D } from './Board3D';
 import './sanctum.css';
 
 interface Props {
@@ -16,13 +18,20 @@ interface Props {
   options?: Cell[];
   /** 고른 스킬이 덮는 칸 미리보기 */
   preview?: Cell[];
+  /** 내 당고 모양(3D 보드에서 내 위치에 서는 캐릭터) */
+  look?: Look;
   onCell?: (cell: Cell) => void;
 }
 
 const has = (cells: Cell[] | undefined, c: Cell) => !!cells?.some((x) => sameCell(x, c));
 
-/** N x N 지도. 울타리는 칸 사이의 굵은 선, 산은 ▲, 성소는 ✦(켜지면 ★). */
-export function BoardView({ map, lit, mine, selected, target, options, preview, onCell }: Props) {
+/** 3D 를 그릴 수 있으면 3D 지도, 아니면 2D 칸 지도. */
+export function BoardView(props: Props) {
+  return hasWebGL() ? <Board3D {...props} /> : <BoardGrid {...props} />;
+}
+
+/** N x N 지도(2D). 울타리는 칸 사이의 굵은 선, 산은 ▲, 성소는 ✦(켜지면 ★). */
+function BoardGrid({ map, lit, mine, selected, target, options, preview, onCell }: Props) {
   const board = useMemo(() => new Board(map), [map]);
   const cells: Cell[] = [];
   for (let y = 0; y < map.size; y++) for (let x = 0; x < map.size; x++) cells.push({ x, y });

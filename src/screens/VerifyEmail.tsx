@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { IamClient } from '../iam/iamClient';
 import { messageOf } from '../iam/messages';
+import { AuthLayout } from './AuthLayout';
 
 // 토큰은 1회용이라 StrictMode의 이중 실행에서도 요청은 토큰당 한 번만 보낸다.
 const requests = new Map<string, Promise<void>>();
@@ -18,9 +19,9 @@ export function VerifyEmail({ iam, token }: { iam: IamClient; token: string }) {
   }, [iam, token]);
 
   return (
-    <section>
-      <p>{result}</p>
-      <a href="/">로그인 화면으로</a>
-    </section>
+    <AuthLayout title="이메일 인증">
+      <p role="status">{result}</p>
+      <p className="center"><a href="/">로그인 화면으로</a></p>
+    </AuthLayout>
   );
 }
