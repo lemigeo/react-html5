@@ -1,6 +1,6 @@
 import type { IamClient } from './iamClient';
 import type {
-  ContractPlan, Invitation, InvitationPreview, Member, MyOrg, OrgRole, OrgSummary, Plan, RoleView, Seat, ServiceInfo, ServiceOption,
+  ContractPlan, Invitation, InvitationPreview, Member, MyOrg, OrgRole, OrgSummary, Plan, PlanFeature, PurchasePeriod, PurchaseRequest, PurchaseRequestStatus, RoleView, SubPlan, Seat, ServiceInfo, ServiceOption,
 } from './types';
 
 const q = encodeURIComponent;
@@ -29,6 +29,12 @@ export function createOrgApi(iam: IamClient) {
     contractPlans: (org: string): Promise<ContractPlan[]> => r(`/orgs/${org}/contract-plans`),
     purchase: (org: string, planCode: string, seatCount: number) =>
       r(`/orgs/${org}/contract-plans`, 'POST', { planCode, seatCount }),
+    planFeatures: (): Promise<PlanFeature[]> => r('/plan-features'),
+    subPlans: (): Promise<SubPlan[]> => r('/sub-plans'),
+    purchaseRequests: (org: string): Promise<PurchaseRequest[]> => r(`/orgs/${org}/purchase-requests`),
+    requestPurchase: (org: string, planCode: string, seatCount: number, period: PurchasePeriod, note?: string): Promise<PurchaseRequest> =>
+      r(`/orgs/${org}/purchase-requests`, 'POST', { planCode, seatCount, period, note: note?.trim() || undefined }),
+    cancelPurchaseRequest: (org: string, id: number): Promise<PurchaseRequest> => r(`/orgs/${org}/purchase-requests/${id}`, 'DELETE'),
     changeSeatCount: (org: string, id: number, seatCount: number) =>
       r(`/orgs/${org}/contract-plans/${id}`, 'PATCH', { seatCount }),
     seats: (org: string, id: number): Promise<Seat[]> => r(`/orgs/${org}/contract-plans/${id}/seats`),
@@ -38,12 +44,24 @@ export function createOrgApi(iam: IamClient) {
     // 운영자 (IAM 서비스 권한)
     adminOrgs: (): Promise<OrgSummary[]> => r('/admin/organizations'),
     createOrg: (name: string): Promise<OrgSummary> => r('/admin/organizations', 'POST', { name }),
+    adminPurchaseRequests: (status?: PurchaseRequestStatus): Promise<PurchaseRequest[]> =>
+      r(`/admin/purchase-requests${status ? `?status=${status}` : ''}`),
+    approvePurchaseRequest: (id: number, note?: string): Promise<PurchaseRequest> =>
+      r(`/admin/purchase-requests/${id}/approve`, 'POST', { note: note?.trim() || undefined }),
+    rejectPurchaseRequest: (id: number, note?: string): Promise<PurchaseRequest> =>
+      r(`/admin/purchase-requests/${id}/reject`, 'POST', { note: note?.trim() || undefined }),
+    setSubPlan: (plan: string, period: PurchasePeriod, price: number, currency = 'KRW'): Promise<SubPlan> =>
+      r(`/admin/plans/${plan}/sub-plans/${period}`, 'PUT', { price, currency }),
+    removeSubPlan: (plan: string, period: PurchasePeriod) => r(`/admin/plans/${plan}/sub-plans/${period}`, 'DELETE'),
+    setPlanFeature: (plan: string, feature: string, limitValue: number | null): Promise<PlanFeature> =>
+      r(`/admin/plans/${plan}/features/${feature}`, 'PUT', { limitValue }),
+    removePlanFeature: (plan: string, feature: string) => r(`/admin/plans/${plan}/features/${feature}`, 'DELETE'),
     adminServices: (): Promise<ServiceInfo[]> => r('/admin/services'),
     createService: (code: string, name: string) => r('/admin/services', 'POST', { code, name }),
     updateService: (code: string, body: { name?: string; status?: string }) => r(`/admin/services/${code}`, 'PATCH', body),
     adminPlans: (): Promise<Plan[]> => r('/admin/plans'),
     createPlan: (code: string, name: string) => r('/admin/plans', 'POST', { code, name }),
-    updatePlan: (code: string, body: { name?: string; status?: string }) => r(`/admin/plans/${code}`, 'PATCH', body),
+    updatePlan: (code: string, body: { name?: string; status?: string; description?: string; sortOrder?: number }) => r(`/admin/plans/${code}`, 'PATCH', body),
     setPlanService: (plan: string, service: string, hourlySeconds: number | null, dailySeconds: number | null) =>
       r(`/admin/plans/${plan}/services/${service}`, 'PUT', { hourlySeconds, dailySeconds }),
     removePlanService: (plan: string, service: string) => r(`/admin/plans/${plan}/services/${service}`, 'DELETE'),

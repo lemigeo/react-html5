@@ -15,6 +15,7 @@ import {
   RoomInfo as RoomInfoSchema,
   SanctumActNoti,
   SanctumActReq,
+  SanctumCharacter,
   SanctumEndNoti,
   SanctumMapNoti,
   SanctumRoomNoti,
@@ -284,6 +285,7 @@ export async function connectWsLink(options: WsLinkOptions): Promise<SanctumLink
       await gateway.send(MsgId.START_GAME_REQ);
     },
     start: () => fire(MsgId.SANCTUM_START_REQ),
+    setLook: (look) => gateway.sendMessage(MsgId.SANCTUM_LOOK_REQ, SanctumCharacter, { ...look }),
     place: (c) => gateway.sendMessage(MsgId.SANCTUM_PLACE_REQ, CellSchema, { ...c }),
     act: (req) =>
       gateway.sendMessage(MsgId.SANCTUM_ACT_REQ, SanctumActReq, {

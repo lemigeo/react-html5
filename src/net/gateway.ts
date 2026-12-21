@@ -44,6 +44,7 @@ const toBytes = (data: unknown): Uint8Array | null => {
 export async function connectGateway(options: ConnectOptions): Promise<Gateway> {
   const factory: WebSocketFactory = options.webSocket ?? ((url) => new WebSocket(url));
   const handshake = await Handshake.create();
+  console.info('[gateway] 연결 시도:', options.url);
   const socket = factory(options.url);
   socket.binaryType = 'arraybuffer';
 
@@ -66,6 +67,7 @@ export async function connectGateway(options: ConnectOptions): Promise<Gateway> 
   const shutdown = (reason: string) => {
     if (closed) return;
     closed = true;
+    console.warn('[gateway] 연결 종료:', reason, loginDone ? '(로그인 후)' : '(로그인 전)');
     if (!loginDone) failLogin(new Error(reason));
     for (const l of closeListeners) l(reason);
     try {
@@ -112,6 +114,12 @@ export async function connectGateway(options: ConnectOptions): Promise<Gateway> 
     draining = draining.then(drain).catch((error: Error) => shutdown(error.message));
   });
   // 서버가 ERROR_RES 를 보내고 바로 끊으면 close 가 먼저 처리될 수 있다. 받은 패킷을 다 처리한 뒤에 닫아야 이유가 전달된다.
+  socket.addEventListener('open', () => console.info('[gateway] 소켓 열림:', options.url));
+  socket.addEventListener('close', (event) => {
+    // 1006 은 연결 자체가 안 됐다는 뜻(주소·포트·프록시·출처 검사). 서버가 이유를 보냈으면 reason 에 있다.
+    console.warn('[gateway] 소켓 닫힘:', { url: options.url, code: event.code, reason: event.reason, wasClean: event.wasClean });
+  });
+  socket.addEventListener('error', () => console.warn('[gateway] 소켓 오류: 연결하지 못했거나 끊어졌습니다.', options.url));
   socket.addEventListener('close', () => void draining.then(() => shutdown(loginDone ? '연결이 끊어졌습니다.' : '게이트웨이에 연결하지 못했습니다.')));
   socket.addEventListener('error', () => void draining.then(() => shutdown(loginDone ? '연결 오류가 발생했습니다.' : '게이트웨이에 연결하지 못했습니다.')));
 

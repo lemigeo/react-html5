@@ -7,6 +7,8 @@ export interface GameScreenProps {
   iam: Pick<IamClient, 'accessToken'>;
   /** 아케이드 메인 페이지로 돌아간다 */
   onExit: () => void;
+  /** 게임이 진행 중이면 true: 호스트 화면은 홈 이동 같은 다른 기능을 막는다 */
+  onLock?: (locked: boolean) => void;
 }
 
 /**

@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Board, sameCell } from './board';
 import { BoardView } from './BoardView';
+import { clock, startsInText, waitingText } from './state';
 import type { ActReq, Cell, Character, EndNoti, EndReason, Skill } from './protocol';
+import { hasWebGL, lookOf } from './dango';
+import { DangoRoster } from './Scene';
 import { SKILL_ORDER, SKILLS } from './skills';
 import { secondsLeft } from './useNow';
 import type { LogEntry, SanctumState } from './state';
@@ -43,6 +46,7 @@ export function Waiting({ state, now, onStart, onLeave }: WaitingProps) {
         {room.characters.length}/{room.maxPlayers}명 · {secondsLeft(state.roomDeadline, now)}초 뒤 자동 시작
         {!enough && ` (${room.minPlayers}명 이상 필요)`}
       </p>
+      {hasWebGL() && <DangoRoster characters={room.characters} me={state.me} />}
       <CharacterList characters={room.characters} me={state.me} turnPlayer={undefined} />
       <p>방장: {name(room.characters, room.owner)}</p>
       {owner && <button onClick={onStart} disabled={!enough}>지금 시작</button>}{' '}
@@ -53,18 +57,26 @@ export function Waiting({ state, now, onStart, onLeave }: WaitingProps) {
 
 interface LobbyWaitingProps {
   state: SanctumState;
+  now: number;
   onStartGame: () => void;
   onLeave: () => void;
 }
 
 /** 로비의 대기방: 사람이 모일 때까지 기다리고, 방을 만든 사람이 게임을 시작하면 모두 게임 서버로 옮겨 간다. */
-export function LobbyWaiting({ state, onStartGame, onLeave }: LobbyWaitingProps) {
+export function LobbyWaiting({ state, now, onStartGame, onLeave }: LobbyWaitingProps) {
   const { room, owner } = state.lobbyRoom!;
+  const timed = state.lobbyDeadline > 0;
+  const left = secondsLeft(state.lobbyDeadline, now);
   return (
     <section>
       <h3>대기방: {room.name}</h3>
-      <p>{room.players}/{room.maxPlayers}명 · {owner ? '2명 이상 모이면 게임을 시작할 수 있습니다.' : '방장이 게임을 시작하기를 기다리는 중입니다.'}</p>
-      {owner && <button onClick={onStartGame} disabled={room.players < 2}>게임 시작</button>}{' '}
+      {timed && (
+        <p role="timer" aria-label="게임 시작까지 남은 시간">
+          <strong>{clock(left)}</strong> · {startsInText(left)}
+        </p>
+      )}
+      <p>{room.players}/{room.maxPlayers}명 · {waitingText(owner, room.players, room.maxPlayers)}</p>
+      {owner && <button onClick={onStartGame} disabled={room.players < room.maxPlayers}>게임 시작</button>}{' '}
       <button onClick={onLeave}>나가기</button>
     </section>
   );
@@ -89,7 +101,7 @@ export function Placing({ state, now, onPlace, onLeave }: PlacingProps) {
       <p>
         {secondsLeft(state.mapDeadline, now)}초 안에 시작할 칸을 고르세요. {placed ? '정했습니다. 다른 사람을 기다리는 중입니다.' : '다른 캐릭터의 위치는 보이지 않습니다.'}
       </p>
-      <BoardView map={map} lit={[]} mine={placed} selected={picked} onCell={placed ? undefined : setPicked} />
+      <BoardView map={map} lit={[]} mine={placed} selected={picked} look={lookOf(state.room?.characters.find((c) => c.playerId === state.me))} onCell={placed ? undefined : setPicked} />
       <p>
         <button disabled={!picked || !!placed} onClick={() => picked && onPlace(picked)}>이 칸으로 정하기</button>{' '}
         <button onClick={onLeave}>나가기(기권)</button>
@@ -149,7 +161,7 @@ export function Playing({ state, now, onAct, onLeave }: PlayingProps) {
     <section>
       <h3>진행</h3>
       <p aria-live="polite">
-        {turn ? `턴 ${turn.turn}: ${name(room.characters, turn.playerId)}${myTurn ? ' (내 차례)' : ''} · ${secondsLeft(state.turnDeadline, now)}초` : '시작하는 중...'}
+        {turn ? `턴 ${turn.turn}: ${name(room.characters, turn.playerId)}${myTurn ? ' (내 차례)' : ''} · ${state.turnDeadline > 0 ? `${secondsLeft(state.turnDeadline, now)}초` : '시간 제한 없음'}` : '시작하는 중...'}
         {' · '}게임 종료까지 {secondsLeft(state.roomDeadline, now)}초
       </p>
       <div className="play">
@@ -157,6 +169,7 @@ export function Playing({ state, now, onAct, onLeave }: PlayingProps) {
           map={map}
           lit={state.lit}
           mine={from}
+          look={lookOf(me)}
           selected={myTurn ? move : undefined}
           target={current.target}
           options={options}
@@ -164,6 +177,7 @@ export function Playing({ state, now, onAct, onLeave }: PlayingProps) {
           onCell={myTurn ? click : undefined}
         />
         <div>
+          {hasWebGL() && <DangoRoster characters={room.characters} me={state.me} />}
           <CharacterList characters={room.characters} me={state.me} turnPlayer={turn?.playerId} />
           {me && !me.alive && <p>쓰러졌습니다. 로비로 나갈 수 있습니다.</p>}
           {myTurn && (
