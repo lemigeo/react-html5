@@ -16,7 +16,7 @@ const MESSAGES: Record<string, string> = {
   service_not_contracted: '계약한 플랜에 포함되지 않은 서비스입니다.',
   unknown_service: '존재하지 않거나 비활성인 서비스입니다.',
   internal_service: '내부 서비스는 사용할 수 없습니다.',
-  plan_already_contracted: '이미 구매한 플랜입니다. 좌석 수를 변경하세요.',
+  plan_already_contracted: '기간 제한 없이 계약된 플랜이라 기간을 늘릴 수 없습니다. 좌석 수를 변경하세요.',
   plan_retired: '판매가 종료된 플랜입니다.',
   plan_not_found: '플랜을 찾을 수 없습니다.',
   seat_count_exceeds_plan_limit: '플랜이 허용하는 좌석 수를 넘었습니다.',
@@ -27,6 +27,13 @@ const MESSAGES: Record<string, string> = {
   plan_already_exists: '이미 있는 플랜 코드입니다.',
   last_iam_admin: 'IAM 관리자가 한 명도 남지 않게 되는 변경은 할 수 없습니다.',
   protected_service: '이 서비스는 비활성화할 수 없습니다.',
+  invalid_quota: '1시간 쿼터는 1일 쿼터보다 클 수 없습니다.',
+  feature_not_found: '등록되지 않은 기능입니다.',
+  sub_plan_not_found: '이 플랜은 선택한 기간으로 판매하지 않습니다.',
+  purchase_request_pending: '같은 플랜의 구매 요청이 이미 승인을 기다리고 있습니다.',
+  request_not_pending: '이미 처리되었거나 취소된 요청입니다.',
+  purchase_request_not_found: '구매 요청을 찾을 수 없습니다.',
+  system_organization: '운영 조직은 플랜을 구매할 수 없습니다.',
   invitation_already_accepted: '이미 수락된 초대입니다.',
 };
 

@@ -15,6 +15,8 @@ export interface SanctumState {
   inRoom: boolean;
   /** 로비의 대기방(게임 서버로 가기 전) */
   lobbyRoom?: { room: RoomInfo; owner: boolean };
+  /** 대기방에서 게임이 자동으로 시작되는 시각(ms). 0이면 제한 없음 */
+  lobbyDeadline: number;
   /** 연결이 끊어진 이유 */
   closed?: string;
   room?: RoomNoti;
@@ -23,6 +25,7 @@ export interface SanctumState {
   mapDeadline: number;
   position?: Cell;
   turn?: TurnNoti;
+  /** 턴 마감 시각. 0 이면 시간 제한 없이 행동할 때까지 기다린다. */
   turnDeadline: number;
   lit: Cell[];
   log: LogEntry[];
@@ -32,6 +35,7 @@ export interface SanctumState {
 export const initialState = (me: string): SanctumState => ({
   me,
   inRoom: false,
+  lobbyDeadline: 0,
   roomDeadline: 0,
   mapDeadline: 0,
   turnDeadline: 0,
@@ -72,7 +76,7 @@ export function reduce(s: SanctumState, action: Action, now: number): SanctumSta
     case 'reset':
       return initialState(s.me);
     case 'lobbyRoom':
-      return { ...s, lobbyRoom: { room: action.room, owner: action.owner } };
+      return { ...s, lobbyRoom: { room: action.room, owner: action.owner }, lobbyDeadline: action.room.remainingMs ? now + action.room.remainingMs : 0 };
     case 'error':
       return s;
     case 'closed':
@@ -84,7 +88,7 @@ export function reduce(s: SanctumState, action: Action, now: number): SanctumSta
     case 'placed':
       return { ...s, position: action.cell };
     case 'turn':
-      return { ...s, turn: action.noti, turnDeadline: now + action.noti.remainingMs };
+      return { ...s, turn: action.noti, turnDeadline: action.noti.remainingMs ? now + action.noti.remainingMs : 0 };
     case 'act':
       return applyAct(s, action.noti);
     case 'end':
@@ -99,4 +103,22 @@ export function stepOf(s: SanctumState): 'lobby' | 'waiting' | 'placing' | 'play
   if (s.end) return 'ended';
   if (s.inRoom && s.room) return s.room.phase === 'ended' ? 'ended' : s.room.phase;
   return s.lobbyRoom ? 'waiting' : 'lobby';
+}
+
+/** 대기방 안내 문구. 정원이 다 차야 게임을 시작할 수 있다. */
+export function waitingText(owner: boolean, players: number, max: number): string {
+  if (players >= max) return owner ? '모두 모였습니다. 게임을 시작하세요.' : '모두 모였습니다. 방장이 게임을 시작하기를 기다리는 중입니다.';
+  return owner ? `${max - players}명이 더 들어오면 게임을 시작할 수 있습니다.` : `${max - players}명이 더 모이기를 기다리는 중입니다.`;
+}
+
+/** 남은 초를 m:ss 로 */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** 대기방의 시작 시간 안내. 시간이 끝나면 부족한 자리를 봇으로 채우고 잠시 뒤 시작한다. */
+export function startsInText(secondsLeft: number): string {
+  if (secondsLeft <= 0) return '시간이 끝났습니다. 빈 자리를 봇으로 채우고 곧 게임이 시작됩니다.';
+  return `${clock(secondsLeft)} 후에 게임이 시작됩니다. 부족한 인원은 봇이 채웁니다.`;
 }

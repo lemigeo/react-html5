@@ -8,15 +8,17 @@ interface Props {
   api: OrgApi;
   /** 로그인한 사용자가 IAM 운영자인지 */
   operator: boolean;
+  /** 처음에 고를 조직(홈에서 고른 팀) */
+  initialOrgId?: string;
 }
 
-/** 관리 화면. 조직 관리자는 자기 조직을, 운영자는 모든 조직을 고른다. 운영 기능은 운영자에게만 보인다. */
-export function Console({ api, operator }: Props) {
+/** 관리 화면. 소유자는 자기 조직을, 운영자는 모든 조직을 고른다. 운영 기능은 운영자에게만 보인다. */
+export function Console({ api, operator, initialOrgId }: Props) {
   const [view, setView] = useState<'org' | 'operator'>('org');
-  const [orgId, setOrgId] = useState('');
+  const [orgId, setOrgId] = useState(initialOrgId ?? '');
   const { data: orgs, error } = useLoad(async () => {
     if (operator) return api.adminOrgs();
-    return (await api.myOrgs()).filter((o) => o.role === 'OWNER' || o.role === 'ADMIN');
+    return (await api.myOrgs()).filter((o) => o.role === 'OWNER' && o.kind !== 'SYSTEM'); // 팀 관리는 고객 팀의 소유자에게만 보인다(운영 조직은 'IAM 운영'에서 다룬다)
   }, [operator]);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function Console({ api, operator }: Props) {
                   ))}
                 </select>
               </p>
-              {orgId && <OrgAdmin api={api} orgId={orgId} />}
+              {orgId && <OrgAdmin api={api} orgId={orgId} system={orgs.find((o) => o.id === orgId)?.kind === 'SYSTEM'} />}
             </>
           )}
         </>

@@ -26,6 +26,10 @@ export interface Character {
   alive: boolean;
   /** 크리티컬 확률(1/1000). 서버는 본인에게만 알려 준다. */
   luck?: number;
+  /** 당고 모양·얼굴·색깔. 모두에게 보인다. */
+  shape?: number;
+  face?: number;
+  color?: number;
 }
 
 /** SANCTUM_ROOM_NOTI */
@@ -110,6 +114,8 @@ export interface RoomInfo {
   name: string;
   players: number;
   maxPlayers: number;
+  /** 대기방: 서버가 게임을 자동으로 시작하기까지 남은 ms(받은 시각 기준). 없거나 0이면 제한 없음 */
+  remainingMs?: number;
 }
 
 export type SanctumEvent =
@@ -144,6 +150,8 @@ export interface SanctumLink {
   startGame(): Promise<void>;
   /** SANCTUM_START_REQ: 게임 서버의 대기 단계에서 방장이 30초를 기다리지 않고 시작한다 */
   start(): Promise<void>;
+  /** SANCTUM_LOOK_REQ: 게임 서버의 대기 단계에서 내 당고 모양을 서버(DB)에 저장한다 */
+  setLook(look: { shape: number; face: number; color: number }): Promise<void>;
   /** SANCTUM_PLACE_REQ */
   place(cell: Cell): Promise<void>;
   /** SANCTUM_ACT_REQ */
